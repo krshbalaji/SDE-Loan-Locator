@@ -4,6 +4,35 @@ import 'package:loan_locator_app/main.dart';
 import 'package:loan_locator_app/services/firestore_loan_service.dart';
 
 void main() {
+  testWidgets('Rejects numeric or invalid name before entering demo', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      LoanLocatorApp(
+        useFirebase: false,
+        repository: InMemoryDemoLoanService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your Name (Min. 3 letters)'),
+      '12345',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Password / Passkey'),
+      'sde-ceo-901',
+    );
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Name should contain letters only (no numbers or symbols)'),
+      findsOneWidget,
+    );
+    expect(find.text('Deployed Capital'), findsNothing);
+  });
+
   testWidgets('CEO passkey opens Master Dashboard and switches tabs', (
     WidgetTester tester,
   ) async {
@@ -19,7 +48,7 @@ void main() {
     expect(find.text('Sign In'), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Your Name (Min. 3 characters)'),
+      find.widgetWithText(TextField, 'Your Name (Min. 3 letters)'),
       'Balaji',
     );
     await tester.enterText(
@@ -65,7 +94,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Your Name (Min. 3 characters)'),
+      find.widgetWithText(TextField, 'Your Name (Min. 3 letters)'),
       'Karthik',
     );
     await tester.enterText(

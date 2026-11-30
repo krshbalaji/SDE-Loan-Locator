@@ -30,8 +30,44 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Resolves an assigned demo passkey strictly to its corresponding role.
-  /// No default or easily guessed executive keys are exposed on the UI.
+  String? _validateTesterName(String raw) {
+    final trimmed = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (trimmed.isEmpty) {
+      return 'Please enter your name to continue';
+    }
+
+    final allowedChars = RegExp(r"^[\p{L}\s.'-]+$", unicode: true);
+    if (!allowedChars.hasMatch(trimmed)) {
+      return 'Name should contain letters only (no numbers or symbols)';
+    }
+
+    final lettersOnly = trimmed.replaceAll(RegExp(r"[^\p{L}]", unicode: true), '');
+    if (lettersOnly.length < 3) {
+      return 'Enter a valid name with at least 3 letters';
+    }
+
+    final lower = lettersOnly.toLowerCase();
+    if (RegExp(r'(.)\1\1').hasMatch(lower)) {
+      return 'Please enter a real name (avoid repeated letters)';
+    }
+
+    const mashPatterns = ['asdf', 'qwer', 'zxcv', 'hjkl', 'abcd'];
+    if (mashPatterns.any(lower.contains)) {
+      return 'Please enter a valid name';
+    }
+
+    final words = trimmed.split(RegExp(r"[\s.-]+"));
+    for (final w in words) {
+      final cleanWord = w.replaceAll(RegExp(r"[^\p{L}]", unicode: true), '').toLowerCase();
+      if (cleanWord.length >= 4 &&
+          !RegExp(r'[aeiou\u0B85-\u0B94]', caseSensitive: false).hasMatch(cleanWord)) {
+        return 'Please enter a valid name';
+      }
+    }
+
+    return null;
+  }
+
   AppUser? _resolveDemoUserFromPassword(String rawPassword) {
     final key = rawPassword.trim().toLowerCase();
     if (key.isEmpty) return null;
@@ -100,7 +136,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final roleLabel = _demoRoleLabel(user);
     final startedAt = DateTime.now();
 
-    // Capture starting location before entering the role workspace
     final geo = await DemoAlertService.captureStartGeo();
     if (!mounted) return;
 
@@ -139,16 +174,15 @@ class _LoginScreenState extends State<LoginScreen> {
     if (demoAllowed) {
       final demoUser = _resolveDemoUserFromPassword(_passwordController.text);
       if (demoUser != null) {
-        final testerName = _nameController.text.trim();
-        if (testerName.length < 3) {
-          setState(() {
-            _nameError = 'Enter at least 3 characters for your name';
-          });
+        final nameError = _validateTesterName(_nameController.text);
+        if (nameError != null) {
+          setState(() => _nameError = nameError);
           return;
         }
         if (_nameError != null) {
           setState(() => _nameError = null);
         }
+        final testerName = _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
         _emailController.text = demoUser.email;
         await _launchRoleDemo(demoUser, testerName);
         return;
@@ -227,7 +261,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                         decoration: InputDecoration(
-                          labelText: 'Your Name (Min. 3 characters)',
+                          labelText: 'Your Name (Min. 3 letters)',
                           hintText: 'Enter your full name',
                           prefixIcon: const Icon(Icons.person_outline),
                           border: const OutlineInputBorder(),
