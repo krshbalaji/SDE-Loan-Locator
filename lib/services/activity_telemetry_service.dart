@@ -161,6 +161,8 @@ class ActivityTelemetryService extends ChangeNotifier
   GeoPointResult? _demoStartGeo;
   DateTime? _demoStartedAt;
 
+  bool _initiationAlertSentForSession = false;
+
   void setDemoTesterContext({
     required String testerName,
     required String demoRoleLabel,
@@ -171,6 +173,49 @@ class ActivityTelemetryService extends ChangeNotifier
     _demoRoleLabel = demoRoleLabel;
     _demoStartGeo = startGeo;
     _demoStartedAt = startedAt;
+
+    final active = _activeSession;
+    if (active != null && active.isDemoSession && !_initiationAlertSentForSession) {
+      _initiationAlertSentForSession = true;
+      unawaited(
+        _dispatchDemoInitiationAlert(
+          testerName: testerName,
+          demoRoleLabel: demoRoleLabel,
+          startedAt: startedAt,
+          startGeo: startGeo,
+          fallbackDisplayName: active.displayName,
+          fallbackBranch: active.branch,
+        ),
+      );
+    }
+  }
+
+  Future<void> _dispatchDemoInitiationAlert({
+    required String testerName,
+    required String demoRoleLabel,
+    required DateTime startedAt,
+    required GeoPointResult startGeo,
+    required String fallbackDisplayName,
+    required String fallbackBranch,
+  }) async {
+    try {
+      final placeholderUser = AppUser(
+        uid: 'demo_user',
+        email: '',
+        displayName: testerName.isNotEmpty ? testerName : fallbackDisplayName,
+        role: UserRole.agent,
+        branch: fallbackBranch,
+        zone: '',
+        isActive: true,
+      );
+      await DemoAlertService.sendInitiationAlert(
+        testerName: testerName,
+        demoRoleLabel: demoRoleLabel,
+        roleUser: placeholderUser,
+        startedAt: startedAt,
+        geo: startGeo,
+      ).timeout(const Duration(seconds: 6));
+    } catch (_) {}
   }
   Timer? _heartbeatTimer;
   Timer? _debouncePushTimer;
@@ -288,8 +333,44 @@ class ActivityTelemetryService extends ChangeNotifier
       ],
     );
 
+    _initiationAlertSentForSession = false;
     _activeSession = session;
     _sessions.insert(0, session);
+
+    if (isDemoSession) {
+      final testerName = _demoTesterName ?? user.displayName;
+      final roleLabel = _demoRoleLabel ?? user.role.label;
+      final startedAt = _demoStartedAt ?? now;
+      if (_demoStartGeo != null) {
+        _initiationAlertSentForSession = true;
+        unawaited(
+          _dispatchDemoInitiationAlert(
+            testerName: testerName,
+            demoRoleLabel: roleLabel,
+            startedAt: startedAt,
+            startGeo: _demoStartGeo!,
+            fallbackDisplayName: user.displayName,
+            fallbackBranch: session.branch,
+          ),
+        );
+      } else {
+        unawaited(() async {
+          if (_initiationAlertSentForSession) return;
+          final capturedGeo = await DemoAlertService.captureStartGeo();
+          if (_initiationAlertSentForSession || _activeSession?.sessionId != sessionId) return;
+          _demoStartGeo ??= capturedGeo;
+          _initiationAlertSentForSession = true;
+          await _dispatchDemoInitiationAlert(
+            testerName: _demoTesterName ?? testerName,
+            demoRoleLabel: _demoRoleLabel ?? roleLabel,
+            startedAt: _demoStartedAt ?? startedAt,
+            startGeo: _demoStartGeo!,
+            fallbackDisplayName: user.displayName,
+            fallbackBranch: session.branch,
+          );
+        }());
+      }
+    }
     _lastTickAt = now;
     _isForeground = true;
 
@@ -482,3 +563,4 @@ class ActivityTelemetryService extends ChangeNotifier
     logFeatureReviewed(actionLabel, detail: detail);
   }
 }
+
