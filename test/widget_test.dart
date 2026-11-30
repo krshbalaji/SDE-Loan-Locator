@@ -4,7 +4,7 @@ import 'package:loan_locator_app/main.dart';
 import 'package:loan_locator_app/services/firestore_loan_service.dart';
 
 void main() {
-  testWidgets('App boots in Demo Mode, signs into Master Dashboard, and switches tabs', (
+  testWidgets('CEO passkey opens Master Dashboard and switches tabs', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -15,14 +15,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Login screen renders Saro Devi Enterprises branding & Sign In
     expect(find.text('Saro Devi Enterprises'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
 
-    // Enter tester name (min 3 chars) and sign in via default demo password
     await tester.enterText(
       find.widgetWithText(TextField, 'Your Name (Min. 3 characters)'),
       'Balaji',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Password / Passkey'),
+      'sde-ceo-901',
     );
     await tester.tap(find.text('Sign In'));
     await tester.pump(const Duration(seconds: 6));
@@ -39,18 +41,42 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Master Dashboard KPIs render
     expect(deployedCapitalFinder, findsOneWidget);
     expect(find.text('PAR > 30 Days'), findsOneWidget);
 
-    // Navigate to Collections Queue tab
     await tester.tap(find.text('Recovery Queue'));
     await tester.pumpAndSettle();
     expect(find.text('EARLY WARNING'), findsWidgets);
 
-    // Navigate to Loans tab & open Loan 360° file
     await tester.tap(find.text('Loans'));
     await tester.pumpAndSettle();
     expect(find.text('New Loan'), findsOneWidget);
+  });
+
+  testWidgets('Agent passkey opens isolated Agent workspace without CEO dashboard', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      LoanLocatorApp(
+        useFirebase: false,
+        repository: InMemoryDemoLoanService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your Name (Min. 3 characters)'),
+      'Karthik',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Password / Passkey'),
+      'sde-ag-101',
+    );
+    await tester.tap(find.text('Sign In'));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Deployed Capital'), findsNothing);
+    expect(find.text('PAR > 30 Days'), findsNothing);
   });
 }

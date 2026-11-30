@@ -17,8 +17,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
-  final _emailController = TextEditingController(text: 'balaji@sde-finance.in');
-  final _passwordController = TextEditingController(text: 'demo1234');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscure = true;
   String? _nameError;
 
@@ -30,56 +30,38 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Resolves an assigned demo passkey strictly to its corresponding role.
+  /// No default or easily guessed executive keys are exposed on the UI.
   AppUser? _resolveDemoUserFromPassword(String rawPassword) {
-    final normalized = rawPassword
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s_\-]+'), '');
-    if (normalized.isEmpty) return null;
+    final key = rawPassword.trim().toLowerCase();
+    if (key.isEmpty) return null;
 
     String? targetUid;
-    switch (normalized) {
-      case 'ceo':
-      case 'master':
-      case 'balaji':
-      case 'demo1234':
+    switch (key) {
+      case 'sde-ceo-901':
         targetUid = 'uid_master_balaji';
         break;
-      case 'md':
-      case 'managingdirector':
-      case 'saro':
+      case 'sde-md-902':
         targetUid = 'uid_md_saro';
         break;
-      case 'areamanager':
-      case 'am':
-      case 'sundar':
+      case 'sde-am-903':
         targetUid = 'uid_am_sundar';
         break;
-      case 'branchmanager':
-      case 'bm':
-      case 'meena':
+      case 'sde-bm-904':
         targetUid = 'uid_admin_meena';
         break;
-      case 'collectionmanager':
-      case 'cm':
-      case 'ravi':
+      case 'sde-cm-905':
         targetUid = 'uid_cm_ravi';
         break;
+      case 'sde-ag-101':
       case 'agent':
-      case 'karthik':
         targetUid = 'uid_agent_karthik';
         break;
-      case 'priya':
-      case 'agent2':
+      case 'sde-ag-102':
         targetUid = 'uid_agent_priya';
         break;
-      case 'superadmin':
-      case 'admin':
+      case 'sde-sa-999':
         targetUid = 'uid_demo_superadmin';
-        break;
-      case 'tester':
-      case 'demo':
-        targetUid = 'uid_demo_tester';
         break;
       default:
         return null;
@@ -96,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
       case UserRole.superAdmin:
         return 'Demo - Super Admin';
       case UserRole.ceo:
-        return user.uid == 'uid_demo_tester' ? 'Demo - Tester (CEO)' : 'Demo - CEO';
+        return 'Demo - CEO';
       case UserRole.md:
         return 'Demo - MD';
       case UserRole.areaManager:
@@ -118,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final roleLabel = _demoRoleLabel(user);
     final startedAt = DateTime.now();
 
-    // Capture starting location before entering the demo workspace
+    // Capture starting location before entering the role workspace
     final geo = await DemoAlertService.captureStartGeo();
     if (!mounted) return;
 
@@ -246,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                         decoration: InputDecoration(
                           labelText: 'Your Name (Min. 3 characters)',
-                          hintText: 'e.g., Balaji',
+                          hintText: 'Enter your full name',
                           prefixIcon: const Icon(Icons.person_outline),
                           border: const OutlineInputBorder(),
                           errorText: _nameError,
@@ -260,6 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'Officer Email',
+                        hintText: 'Optional for demo passkey login',
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
                       ),
@@ -271,10 +254,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => auth.isLoading ? null : _handleLogin(),
                       decoration: InputDecoration(
-                        labelText: 'Password',
-                        hintText: demoAllowed
-                            ? 'Enter password or role key (ceo, md, am, bm, cm, agent)'
-                            : 'Enter your password',
+                        labelText: 'Password / Passkey',
+                        hintText: 'Enter your assigned password or passkey',
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
