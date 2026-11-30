@@ -424,7 +424,20 @@ class _TeamAllocationScreenState extends State<TeamAllocationScreen> {
     final auth = context.watch<AuthService>();
     final portfolio = context.watch<LoanPortfolioProvider>();
     final user = auth.currentUser!;
-    final staffList = auth.allStaff;
+    final staffList = auth.allStaff.where((member) {
+      if (member.uid == user.uid) return true;
+      if (member.role.rank >= user.role.rank) return false;
+      if (user.isSuperAdmin || user.isExecutive) return true;
+      if (user.isAreaManager) {
+        return user.zone.isEmpty || member.zone == user.zone;
+      }
+      if (user.isBranchLevel) {
+        final sameBranch = user.branch.isEmpty || member.branch == user.branch;
+        final sameZone = user.zone.isEmpty || member.zone == user.zone;
+        return sameBranch && sameZone;
+      }
+      return false;
+    }).toList();
     final agents = auth.activeAgents;
     final visibleLoans = auth.visibleLoansFor(
       portfolio.loans,
@@ -763,5 +776,6 @@ class _TeamAllocationScreenState extends State<TeamAllocationScreen> {
     );
   }
 }
+
 
 
