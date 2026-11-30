@@ -80,10 +80,10 @@ class _LoginScreenState extends State<LoginScreen> {
       case 'sde-md-976':
         targetUid = 'uid_md_saro';
         break;
-      case 'sde-am-876':
+      case 'sde-am-867':
         targetUid = 'uid_am_sundar';
         break;
-      case 'sde-bm-765':
+      case 'sde-bm-756':
         targetUid = 'uid_admin_meena';
         break;
       case 'sde-cm-654':
@@ -340,5 +340,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
 
 
