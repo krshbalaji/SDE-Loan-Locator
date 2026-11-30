@@ -17,3 +17,6 @@ android/key.properties
 
 .env
 .env.*
+
+# Local master workbook
+Data Source for Main Dashboard V 5.xlsm

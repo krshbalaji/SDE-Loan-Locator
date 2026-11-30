@@ -122,7 +122,7 @@ class PortfolioIntelligence {
     var totalPos = 0.0;
     var weightedRateNumerator = 0.0;
     var totalEmiDemand = 0.0;
-    var estimatedCollected = 0.0;
+    var actualCollected = 0.0;
     var npaLoans = 0;
     var npaPos = 0.0;
     var missingScore = 0;
@@ -138,15 +138,11 @@ class PortfolioIntelligence {
       totalDisbursed += l.netDisbursedAmount > 0 ? l.netDisbursedAmount : l.principalSanctioned;
       totalPos += l.principalOutstanding;
       weightedRateNumerator += l.interestRateAnnual * (l.principalOutstanding > 0 ? l.principalOutstanding : 1.0);
-      totalEmiDemand += l.emiAmount;
-
-      if (l.dpd == 0) {
-        estimatedCollected += l.emiAmount;
-      } else if (l.dpd <= 30) {
-        estimatedCollected += l.emiAmount * 0.75;
-      } else if (l.dpd <= 90) {
-        estimatedCollected += l.emiAmount * 0.35;
-      }
+      final loanDemand = l.totalDueEmi > 0
+          ? l.totalDueEmi
+          : (l.status == LoanStatus.closed ? 0.0 : l.emiAmount);
+      totalEmiDemand += loanDemand;
+      actualCollected += l.totalEmiReceived;
 
       if (_isNpa(l)) {
         npaLoans++;
@@ -158,8 +154,8 @@ class PortfolioIntelligence {
     final npaPosPct = (npaPos / posDenom) * 100.0;
     final weightedRoiPct = weightedRateNumerator / posDenom;
     final cePct = totalEmiDemand > 0
-        ? ((estimatedCollected / totalEmiDemand) * 100.0).clamp(0.0, 100.0)
-        : 100.0;
+        ? ((actualCollected / totalEmiDemand) * 100.0)
+        : 0.0;
 
     final salesDiag = DiagnosticCellMeta(
       title: 'Sales Disbursal & Ticket Book',

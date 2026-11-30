@@ -44,6 +44,17 @@ class ExcelImportRow {
     this.isDuplicateBorrower = false,
     this.isDuplicateLoan = false,
     this.isClosedOrRejected = false,
+    this.sourceCustomerId = '',
+    this.sanctionAmt = 0.0,
+    this.totalDisbursedAmt = 0.0,
+    this.totalDueEmiAmt = 0.0,
+    this.totalEmiReceivedAmt = 0.0,
+    this.currentStatusStr = '',
+    this.runStatusStr = '',
+    this.disbStatusStr = '',
+    this.loanProductStr = '',
+    this.salesRepStr = '',
+    this.disbursementDateParsed,
   });
 
   final int rowNumber;
@@ -76,13 +87,21 @@ class ExcelImportRow {
   final bool isDuplicateBorrower;
   final bool isDuplicateLoan;
   final bool isClosedOrRejected;
+  final String sourceCustomerId;
+  final double sanctionAmt;
+  final double totalDisbursedAmt;
+  final double totalDueEmiAmt;
+  final double totalEmiReceivedAmt;
+  final String currentStatusStr;
+  final String runStatusStr;
+  final String disbStatusStr;
+  final String loanProductStr;
+  final String salesRepStr;
+  final DateTime? disbursementDateParsed;
 
   bool get isValid =>
       customerName.trim().isNotEmpty &&
-      mobilePrimary.trim().isNotEmpty &&
-      amount > 0 &&
-      !isDuplicateLoan &&
-      !isClosedOrRejected;
+      !isDuplicateLoan;
 }
 
 class ExcelParseResult {
@@ -359,22 +378,6 @@ class ExcelImportService {
       );
     }
 
-    var amtIdx = colExactOrContains(
-      ['totaldisbursedamount', 'sanctionamount', 'amount', 'principal'],
-      ['disbursedamount', 'sanctionamount', 'amount'],
-      -1,
-    );
-    if (amtIdx < 0) {
-      amtIdx = _inferColumnByContent(
-        grid,
-        (v) {
-          final n = _parseDouble(v);
-          return n != null && n >= 10000 && !v.contains(',') && v.length <= 10;
-        },
-        excludeCols: {latLngIdx, mobileIdx, panIdx},
-      );
-    }
-    if (amtIdx < 0 && !isNbfcMaster) amtIdx = offset + 4;
 
     var nameIdx = colExactOrContains(
       ['applicantname', 'customername', 'fullname', 'name'],
@@ -388,7 +391,7 @@ class ExcelImportService {
             RegExp(r'^[A-Za-z][A-Za-z\s\.]{3,40}$').hasMatch(v) &&
             !v.toLowerCase().contains('madurai') &&
             !v.toLowerCase().contains('india'),
-        excludeCols: {latLngIdx, mobileIdx, panIdx, amtIdx},
+        excludeCols: {latLngIdx, mobileIdx, panIdx},
       );
     }
     if (nameIdx < 0 && !isNbfcMaster) nameIdx = offset + 3;
@@ -414,6 +417,37 @@ class ExcelImportService {
       ['loanno', 'loanid'],
       isNbfcMaster ? -1 : offset + 2,
     );
+    final custIdx = colExactOrContains(['customerid', 'custid'], [], -1);
+    final sanctionIdx = colExactOrContains(['sanctionamount', 'sancamount'], [], -1);
+    final totalDisbIdx = colExactOrContains(['totaldisbursedamount', 'disbursedamount', 'netdisbursedamount'], [], -1);
+    var amtIdx = totalDisbIdx >= 0
+        ? totalDisbIdx
+        : (sanctionIdx >= 0
+            ? sanctionIdx
+            : colExactOrContains(
+                ['totaldisbursedamount', 'sanctionamount', 'amount', 'principal'],
+                ['disbursedamount', 'sanctionamount', 'amount'],
+                -1,
+              ));
+    if (amtIdx < 0) {
+      amtIdx = _inferColumnByContent(
+        grid,
+        (v) {
+          final n = _parseDouble(v);
+          return n != null && n >= 10000 && !v.contains(',') && v.length <= 10;
+        },
+        excludeCols: {latLngIdx, mobileIdx, panIdx},
+      );
+    }
+    if (amtIdx < 0 && !isNbfcMaster) amtIdx = offset + 4;
+
+    final totalDueEmiIdx = colExactOrContains(['totaldueemi', 'dueemi'], [], -1);
+    final totalEmiRecIdx = colExactOrContains(['totalemireceived', 'emireceived'], [], -1);
+    final runStatusIdx = colExactOrContains(['runstatus'], [], -1);
+    final disbStatusIdx = colExactOrContains(['disbstatus'], [], -1);
+    final productColIdx = colExactOrContains(['loanproduct', 'productname', 'product'], [], -1);
+    final salesRepIdx = colExactOrContains(['salesrepname', 'salesperson', 'agentname'], [], -1);
+    final disbDateIdx = colExactOrContains(['firstdisbursementdate', 'disbursementdate', 'lastdisburseddate'], [], -1);
     final coAppIdx = colExactOrContains(
       ['coapplicantname', 'coapplicant'],
       ['coapplicant'],
@@ -479,6 +513,19 @@ class ExcelImportService {
 
       final appNo = _safeStr(row, appIdx);
       final loanNo = _safeStr(row, loanIdx);
+      final sourceCustId = custIdx >= 0 ? _safeStr(row, custIdx).trim() : '';
+      final sanctionVal = sanctionIdx >= 0 ? (_parseDouble(_safeStr(row, sanctionIdx)) ?? 0.0) : 0.0;
+      final totalDisbVal = totalDisbIdx >= 0 ? (_parseDouble(_safeStr(row, totalDisbIdx)) ?? 0.0) : 0.0;
+      final totalDueEmiVal = totalDueEmiIdx >= 0 ? (_parseDouble(_safeStr(row, totalDueEmiIdx)) ?? 0.0) : 0.0;
+      final totalEmiRecVal = totalEmiRecIdx >= 0 ? (_parseDouble(_safeStr(row, totalEmiRecIdx)) ?? 0.0) : 0.0;
+      final runStatusVal = runStatusIdx >= 0 ? _safeStr(row, runStatusIdx) : '';
+      final disbStatusVal = disbStatusIdx >= 0 ? _safeStr(row, disbStatusIdx) : '';
+      final productVal = productColIdx >= 0 ? _safeStr(row, productColIdx) : '';
+      final salesRepVal = salesRepIdx >= 0 ? _safeStr(row, salesRepIdx) : '';
+      final rawDisbDate = disbDateIdx >= 0 ? _safeStr(row, disbDateIdx) : '';
+      final parsedDisbDate = rawDisbDate.isNotEmpty && rawDisbDate.toUpperCase() != 'N/A'
+          ? IndianFormatters.parseDate(rawDisbDate)
+          : null;
       final coApp = coAppIdx >= 0 ? _safeStr(row, coAppIdx) : '';
       final rawLatLng = _safeStr(row, latLngIdx);
       final pan = panIdx >= 0 ? _safeStr(row, panIdx).toUpperCase() : '';
@@ -508,7 +555,7 @@ class ExcelImportService {
 
       final warnings = <String>[];
       if (isClosedOrRejected) {
-        warnings.add('Status "${_safeStr(row, statusIdx)}" (skipped from active portfolio)');
+        warnings.add('Historical/closed status "${_safeStr(row, statusIdx)}" retained for MIS reconciliation');
       }
 
       final amount = _parseDouble(rawAmount) ?? 0.0;
@@ -601,6 +648,17 @@ class ExcelImportService {
           isDuplicateBorrower: isDupBorrower,
           isDuplicateLoan: isDupLoan,
           isClosedOrRejected: isClosedOrRejected,
+          sourceCustomerId: sourceCustId,
+          sanctionAmt: sanctionVal,
+          totalDisbursedAmt: totalDisbVal,
+          totalDueEmiAmt: totalDueEmiVal,
+          totalEmiReceivedAmt: totalEmiRecVal,
+          currentStatusStr: _safeStr(row, statusIdx),
+          runStatusStr: runStatusVal,
+          disbStatusStr: disbStatusVal,
+          loanProductStr: productVal,
+          salesRepStr: salesRepVal,
+          disbursementDateParsed: parsedDisbDate,
         ),
       );
     }
@@ -619,8 +677,15 @@ class ExcelImportService {
     ExcelImportMode mode = ExcelImportMode.append,
     bool? overwriteExisting,
   }) async {
-    if ((mode == ExcelImportMode.overwrite || overwriteExisting == true) && portfolio.repository is InMemoryDemoLoanService) {
-      (portfolio.repository as InMemoryDemoLoanService).clearAllData();
+    if (mode == ExcelImportMode.overwrite || overwriteExisting == true) {
+      if (portfolio.repository is InMemoryDemoLoanService) {
+        (portfolio.repository as InMemoryDemoLoanService).clearAllData();
+      } else {
+        for (final existingLoan in List<LoanModel>.from(portfolio.loans)) {
+          await portfolio.repository.deleteLoan(existingLoan.loanId);
+        }
+        portfolio.loans = const [];
+      }
     }
     var imported = 0;
     final now = DateTime.now();
@@ -634,16 +699,28 @@ class ExcelImportService {
 
       BorrowerModel? borrower;
       BorrowerModel? geoDonor;
-      for (final existing in portfolio.borrowers) {
-        if (IndianFormatters.normalizeIndianMobile(existing.mobilePrimary) ==
-            row.mobilePrimary) {
-          if (existing.geoVerified && (existing.latitude != 0.0 || existing.longitude != 0.0)) {
-            geoDonor ??= existing;
-          }
-          if (incomingNormName.isNotEmpty &&
-              normName(existing.fullName) == incomingNormName) {
+      final normCustId = row.sourceCustomerId.trim().toLowerCase();
+      if (normCustId.isNotEmpty) {
+        for (final existing in portfolio.borrowers) {
+          if (((existing.customerId ?? existing.borrowerId).trim().toLowerCase() == normCustId)) {
             borrower = existing;
             break;
+          }
+        }
+      }
+      if (borrower == null) {
+        for (final existing in portfolio.borrowers) {
+          if (IndianFormatters.normalizeIndianMobile(existing.mobilePrimary) ==
+              row.mobilePrimary) {
+            if (existing.geoVerified && (existing.latitude != 0.0 || existing.longitude != 0.0)) {
+              geoDonor ??= existing;
+            }
+            if (incomingNormName.isNotEmpty &&
+                normName(existing.fullName) == incomingNormName &&
+                normCustId.isEmpty) {
+              borrower = existing;
+              break;
+            }
           }
         }
       }
@@ -654,7 +731,8 @@ class ExcelImportService {
         final lng = hasRowGeo ? row.longitude! : (geoDonor?.longitude ?? 78.1198);
         final hasGeo = hasRowGeo || (geoDonor != null);
         borrower = BorrowerModel(
-          borrowerId: portfolio.generateNextBorrowerId(),
+          borrowerId: row.sourceCustomerId.trim().isNotEmpty ? row.sourceCustomerId.trim() : portfolio.generateNextBorrowerId(),
+          customerId: row.sourceCustomerId.trim().isNotEmpty ? row.sourceCustomerId.trim() : null,
           fullName: row.customerName.trim(),
           coApplicantName: row.coApplicantName,
           mobilePrimary: row.mobilePrimary,
@@ -734,26 +812,50 @@ class ExcelImportService {
             status: updatedStatus,
           );
           portfolio.loans = nextLoans;
+          await portfolio.updateLoanRecord(nextLoans[idx]);
         }
         imported++;
         continue;
       }
 
-      await portfolio.originateNewLoan(
+      final effectiveSanction = row.sanctionAmt > 0 ? row.sanctionAmt : row.amount;
+      final effectiveDisbDate = row.disbursementDateParsed ?? disbursedOn;
+      final createdLoan = await portfolio.originateNewLoan(
         borrower: borrower,
         product: effectiveProduct,
-        principalSanctioned: row.amount,
+        principalSanctioned: effectiveSanction,
         tenureInstallments: row.tenureInstallments,
         collectedByUid: importedByUid,
         customLoanId: row.loanNo.isNotEmpty ? row.loanNo : null,
         customApplicationNo:
             row.applicationNo.isNotEmpty ? row.applicationNo : null,
-        disbursementDate: disbursedOn,
+        disbursementDate: effectiveDisbDate,
         skipRefresh: true,
         initialPaidInstallments: mob,
         initialDpd: row.dpd ?? 0,
         principalOutstandingOverride: row.principalOutstandingOverride,
       );
+      final idx = portfolio.loans.indexWhere((l) => l.loanId == createdLoan.loanId);
+      if (idx != -1) {
+        final updated = portfolio.loans[idx].copyWith(
+          sourceCustomerId: row.sourceCustomerId.trim().isNotEmpty ? row.sourceCustomerId.trim() : borrower.borrowerId,
+          principalSanctioned: effectiveSanction,
+          netDisbursedAmount: row.totalDisbursedAmt > 0 ? row.totalDisbursedAmt : portfolio.loans[idx].netDisbursedAmount,
+          totalDisbursedAmount: row.totalDisbursedAmt > 0 ? row.totalDisbursedAmt : row.amount,
+          totalDueEmi: row.totalDueEmiAmt,
+          totalEmiReceived: row.totalEmiReceivedAmt,
+          currentStatusRaw: row.currentStatusStr,
+          runStatusRaw: row.runStatusStr,
+          disbStatusRaw: row.disbStatusStr,
+          loanProductName: row.loanProductStr.isNotEmpty ? row.loanProductStr : null,
+          salesRepName: row.salesRepStr.isNotEmpty ? row.salesRepStr : null,
+          branchName: (row.branch ?? '').trim().isNotEmpty ? row.branch!.trim() : null,
+        );
+        final next = List<LoanModel>.from(portfolio.loans);
+        next[idx] = updated;
+        portfolio.loans = next;
+        await portfolio.updateLoanRecord(updated);
+      }
 
       imported++;
     }

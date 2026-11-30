@@ -752,6 +752,14 @@ class _MasterDashboardState extends State<MasterDashboard> {
                   const SizedBox(height: 10),
                   ...(() {
                     final pts = kpi.periodTrends;
+                    if (pts.isEmpty) {
+                      return const [
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Text('No period trend data available yet.'),
+                        ),
+                      ];
+                    }
                     final selectedPt = pts.firstWhere(
                       (pt) => pt.periodLabel == _selectedPeriodLabel,
                       orElse: () => pts.last,
@@ -870,7 +878,7 @@ class _MasterDashboardState extends State<MasterDashboard> {
         ),
         const SizedBox(height: 14),
         PowerBiDimensionSlicePanel(
-          loans: portfolio.loans,
+          loans: visibleBaseLoans,
           borrowers: portfolio.borrowers,
           users: auth.currentUser != null ? [auth.currentUser!] : const [],
           products: portfolio.products,
@@ -907,7 +915,7 @@ class _MasterDashboardState extends State<MasterDashboard> {
         ),
         const SizedBox(height: 12),
         PortfolioVisualAnalyticsPanel(
-          loans: portfolio.loans,
+          loans: visibleBaseLoans,
           borrowersById: { for (final b in portfolio.borrowers) b.borrowerId: b },
           products: portfolio.products,
           transactions: portfolio.transactions,
@@ -963,7 +971,7 @@ class _MasterDashboardState extends State<MasterDashboard> {
                   return '90+ DPD (NPA)';
               }
             }
-            final slicedLoans = portfolio.loans.where((loan) {
+            final slicedLoans = visibleBaseLoans.where((loan) {
               final borrower = borrowerMap[loan.borrowerId];
               final bBranch = (borrower?.branch != null && borrower!.branch!.trim().isNotEmpty)
                   ? borrower.branch!.trim()

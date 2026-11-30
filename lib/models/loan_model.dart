@@ -71,7 +71,7 @@ class LoanModel {
     required this.firstDueDate,
     required this.maturityDate,
     this.scheduleVersion = 1,
-    required this.principalOutstanding,
+    this.principalOutstanding = 0.0,
     this.interestOutstanding = 0.0,
     this.feesOutstanding = 0.0,
     this.dpd = 0,
@@ -83,6 +83,16 @@ class LoanModel {
     this.foirPct,
     this.assetClassification,
     this.lastPaidDate,
+    this.sourceCustomerId,
+    this.totalDisbursedAmount = 0.0,
+    this.totalDueEmi = 0.0,
+    this.totalEmiReceived = 0.0,
+    this.currentStatusRaw,
+    this.runStatusRaw,
+    this.disbStatusRaw,
+    this.loanProductName,
+    this.salesRepName,
+    this.branchName,
   });
 
   final String loanId;
@@ -115,6 +125,16 @@ class LoanModel {
   final double? foirPct;
   final String? assetClassification;
   final DateTime? lastPaidDate;
+  final String? sourceCustomerId;
+  final double totalDisbursedAmount;
+  final double totalDueEmi;
+  final double totalEmiReceived;
+  final String? currentStatusRaw;
+  final String? runStatusRaw;
+  final String? disbStatusRaw;
+  final String? loanProductName;
+  final String? salesRepName;
+  final String? branchName;
 
   double get totalOutstanding => IndianFormatters.roundPaise(
         principalOutstanding + interestOutstanding + feesOutstanding,
@@ -156,6 +176,16 @@ class LoanModel {
     double? foirPct,
     String? assetClassification,
     DateTime? lastPaidDate,
+    String? sourceCustomerId,
+    double? totalDisbursedAmount,
+    double? totalDueEmi,
+    double? totalEmiReceived,
+    String? currentStatusRaw,
+    String? runStatusRaw,
+    String? disbStatusRaw,
+    String? loanProductName,
+    String? salesRepName,
+    String? branchName,
   }) {
     return LoanModel(
       loanId: loanId ?? this.loanId,
@@ -188,6 +218,16 @@ class LoanModel {
       foirPct: foirPct ?? this.foirPct,
       assetClassification: assetClassification ?? this.assetClassification,
       lastPaidDate: lastPaidDate ?? this.lastPaidDate,
+      sourceCustomerId: sourceCustomerId ?? this.sourceCustomerId,
+      totalDisbursedAmount: totalDisbursedAmount ?? this.totalDisbursedAmount,
+      totalDueEmi: totalDueEmi ?? this.totalDueEmi,
+      totalEmiReceived: totalEmiReceived ?? this.totalEmiReceived,
+      currentStatusRaw: currentStatusRaw ?? this.currentStatusRaw,
+      runStatusRaw: runStatusRaw ?? this.runStatusRaw,
+      disbStatusRaw: disbStatusRaw ?? this.disbStatusRaw,
+      loanProductName: loanProductName ?? this.loanProductName,
+      salesRepName: salesRepName ?? this.salesRepName,
+      branchName: branchName ?? this.branchName,
     );
   }
 
@@ -228,6 +268,18 @@ class LoanModel {
       lastPaidDate: map['last_paid_date'] != null
           ? IndianFormatters.parseDate(map['last_paid_date'])
           : null,
+      sourceCustomerId: map['source_customer_id'] as String?,
+      totalDisbursedAmount: (map['total_disbursed_amount'] as num?)?.toDouble() ??
+          (map['net_disbursed_amount'] as num?)?.toDouble() ??
+          0.0,
+      totalDueEmi: (map['total_due_emi'] as num?)?.toDouble() ?? 0.0,
+      totalEmiReceived: (map['total_emi_received'] as num?)?.toDouble() ?? 0.0,
+      currentStatusRaw: map['current_status_raw'] as String?,
+      runStatusRaw: map['run_status_raw'] as String?,
+      disbStatusRaw: map['disb_status_raw'] as String?,
+      loanProductName: map['loan_product_name'] as String?,
+      salesRepName: map['sales_rep_name'] as String?,
+      branchName: map['branch_name'] as String?,
     );
   }
 
@@ -262,5 +314,15 @@ class LoanModel {
         'foir_pct': foirPct,
         'asset_classification': assetClassification,
         'last_paid_date': lastPaidDate?.toIso8601String(),
+        'source_customer_id': sourceCustomerId,
+        'total_disbursed_amount': totalDisbursedAmount,
+        'total_due_emi': totalDueEmi,
+        'total_emi_received': totalEmiReceived,
+        'current_status_raw': currentStatusRaw,
+        'run_status_raw': runStatusRaw,
+        'disb_status_raw': disbStatusRaw,
+        'loan_product_name': loanProductName,
+        'sales_rep_name': salesRepName,
+        'branch_name': branchName,
       };
 }

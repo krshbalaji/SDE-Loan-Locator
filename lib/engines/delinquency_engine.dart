@@ -628,9 +628,10 @@ class DelinquencyEngine {
       );
     }
 
-    // Net collections MTD & YTD (credits minus reversals)
+    // Net collections MTD & YTD (credits minus reversals), bounded by asOfDate end-of-day
     final startOfMonth = DateTime(asOfDate.year, asOfDate.month, 1);
     final startOfYear = DateTime(asOfDate.year, 1, 1);
+    final endOfAsOfDay = DateTime(asOfDate.year, asOfDate.month, asOfDate.day, 23, 59, 59, 999);
     var collectedMtd = 0.0;
     var collectedYtd = 0.0;
     var principalYtd = 0.0;
@@ -639,6 +640,7 @@ class DelinquencyEngine {
     final agentCollected = <String, double>{};
 
     for (final txn in transactions) {
+      if (txn.createdAt.isAfter(endOfAsOfDay)) continue;
       double sign = 0.0;
       if (txn.isCreditToLoan) {
         sign = 1.0;
@@ -806,26 +808,25 @@ class DelinquencyEngine {
             )
           : 0.0,
       totalDemandMtd: IndianFormatters.roundPaise(
-        activeLoans.fold<double>(0.0, (sum, l) => sum + l.emiAmount),
+        activeLoans
+            .where((l) => !l.firstDueDate.isAfter(endOfAsOfDay))
+            .fold<double>(0.0, (sum, l) => sum + l.emiAmount),
       ),
       totalDemandYtd: IndianFormatters.roundPaise(
-        activeLoans.fold<double>(
-          0.0,
-          (sum, l) => sum + l.emiAmount + l.feesOutstanding,
-        ),
+        activeLoans.fold<double>(0.0, (sum, l) {
+          if (l.totalDueEmi > 0) return sum + l.totalDueEmi;
+          final monthsInYtd = (asOfDate.month - startOfYear.month + 1).clamp(1, 12);
+          return sum + (l.emiAmount * monthsInYtd);
+        }),
       ),
-      demandCollectionPct: activeLoans.fold<double>(0.0, (sum, l) => sum + l.emiAmount) >
-              0
-          ? IndianFormatters.roundPaise(
-              min(
-                150.0,
-                (max(0.0, collectedMtd) /
-                        activeLoans.fold<double>(
-                            0.0, (sum, l) => sum + l.emiAmount)) *
-                    100,
-              ),
-            )
-          : 0.0,
+      demandCollectionPct: () {
+        final denomMtd = activeLoans
+            .where((l) => !l.firstDueDate.isAfter(endOfAsOfDay))
+            .fold<double>(0.0, (sum, l) => sum + l.emiAmount);
+        return denomMtd > 0
+            ? IndianFormatters.roundPaise((max(0.0, collectedMtd) / denomMtd) * 100)
+            : 0.0;
+      }(),
       totalFcAndLc: IndianFormatters.roundPaise(
         loans.fold<double>(
           0.0,

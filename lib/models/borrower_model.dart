@@ -4,6 +4,7 @@
 class BorrowerModel {
   const BorrowerModel({
     required this.borrowerId,
+    this.customerId,
     required this.fullName,
     this.coApplicantName,
     required this.mobilePrimary,
@@ -31,6 +32,7 @@ class BorrowerModel {
   });
 
   final String borrowerId;
+  final String? customerId;
   final String fullName;
   final String? coApplicantName;
   final String mobilePrimary;
@@ -66,6 +68,7 @@ class BorrowerModel {
 
   BorrowerModel copyWith({
     String? borrowerId,
+    String? customerId,
     String? fullName,
     String? coApplicantName,
     String? mobilePrimary,
@@ -93,6 +96,7 @@ class BorrowerModel {
   }) {
     return BorrowerModel(
       borrowerId: borrowerId ?? this.borrowerId,
+      customerId: customerId ?? this.customerId,
       fullName: fullName ?? this.fullName,
       coApplicantName: coApplicantName ?? this.coApplicantName,
       mobilePrimary: mobilePrimary ?? this.mobilePrimary,
@@ -123,6 +127,7 @@ class BorrowerModel {
   factory BorrowerModel.fromMap(Map<String, dynamic> map, {String? id}) {
     return BorrowerModel(
       borrowerId: id ?? (map['borrower_id'] as String? ?? ''),
+      customerId: map['customer_id'] as String?,
       fullName: map['full_name'] as String? ?? '',
       coApplicantName: map['co_applicant_name'] as String?,
       mobilePrimary: map['mobile_primary'] as String? ?? '',
@@ -154,6 +159,7 @@ class BorrowerModel {
 
   Map<String, dynamic> toMap() => {
         'borrower_id': borrowerId,
+        'customer_id': customerId,
         'full_name': fullName,
         'co_applicant_name': coApplicantName,
         'mobile_primary': mobilePrimary,

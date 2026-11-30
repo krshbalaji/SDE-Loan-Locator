@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loan_locator_app/main.dart';
 import 'package:loan_locator_app/services/firestore_loan_service.dart';
@@ -22,8 +23,19 @@ void main() {
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
+    final deployedCapitalFinder = find.text('Deployed Capital');
+    final scrollableFinder = find.byType(Scrollable).first;
+    if (deployedCapitalFinder.evaluate().isEmpty && scrollableFinder.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        deployedCapitalFinder,
+        200,
+        scrollable: scrollableFinder,
+      );
+      await tester.pumpAndSettle();
+    }
+
     // Master Dashboard KPIs render
-    expect(find.text('Deployed Capital'), findsOneWidget);
+    expect(deployedCapitalFinder, findsOneWidget);
     expect(find.text('PAR > 30 Days'), findsOneWidget);
 
     // Navigate to Collections Queue tab
@@ -37,4 +49,3 @@ void main() {
     expect(find.text('New Loan'), findsOneWidget);
   });
 }
-

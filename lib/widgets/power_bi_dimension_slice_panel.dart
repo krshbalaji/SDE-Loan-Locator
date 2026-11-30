@@ -136,16 +136,12 @@ class _PowerBiDimensionSlicePanelState extends State<PowerBiDimensionSlicePanel>
       );
       acc.loanCount += 1;
       acc.totalPos += loan.principalOutstanding;
-      final elapsedMonths = (loan.netDisbursedAmount > 0 && loan.emiAmount > 0)
-          ? (((loan.netDisbursedAmount - loan.principalOutstanding).clamp(0.0, loan.netDisbursedAmount)) / loan.emiAmount)
-              .round()
-              .clamp(0, loan.tenureInstallments)
-          : 0;
-      final collectedEst = elapsedMonths * loan.emiAmount;
-      final overdueEst = loan.dpd > 0 ? ((loan.dpd / 30.0).ceil() * loan.emiAmount) : 0.0;
-      final demandEst = collectedEst + overdueEst + (loan.status == LoanStatus.closed ? 0.0 : loan.emiAmount);
-      acc.totalDemand += demandEst;
-      acc.totalCollected += collectedEst;
+      final actualDemand = loan.totalDueEmi > 0
+          ? loan.totalDueEmi
+          : (loan.status == LoanStatus.closed ? 0.0 : loan.emiAmount);
+      final actualCollected = loan.totalEmiReceived;
+      acc.totalDemand += actualDemand;
+      acc.totalCollected += actualCollected;
       acc.totalDpd += loan.dpd;
       if (loan.dpd >= 90 || loan.agingBucket == AgingBucket.dpd90Plus) {
         acc.npaPos += loan.principalOutstanding;
