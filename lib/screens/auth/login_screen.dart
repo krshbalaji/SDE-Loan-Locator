@@ -74,29 +74,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
     String? targetUid;
     switch (key) {
-      case 'sde-ceo-901':
+      case 'sde-ceo-965':
         targetUid = 'uid_master_balaji';
         break;
-      case 'sde-md-902':
+      case 'sde-md-976':
         targetUid = 'uid_md_saro';
         break;
-      case 'sde-am-903':
+      case 'sde-am-876':
         targetUid = 'uid_am_sundar';
         break;
-      case 'sde-bm-904':
+      case 'sde-bm-765':
         targetUid = 'uid_admin_meena';
         break;
-      case 'sde-cm-905':
+      case 'sde-cm-654':
         targetUid = 'uid_cm_ravi';
         break;
-      case 'sde-ag-101':
-      case 'agent':
+      case 'sde-ag-135':
         targetUid = 'uid_agent_karthik';
         break;
-      case 'sde-ag-102':
+      case 'sde-ag-137':
         targetUid = 'uid_agent_priya';
         break;
-      case 'sde-sa-999':
+      case 'sde-sa-987':
         targetUid = 'uid_demo_superadmin';
         break;
       default:
@@ -341,3 +340,5 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
+
