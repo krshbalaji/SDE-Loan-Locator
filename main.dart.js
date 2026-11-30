@@ -134134,9 +134134,9 @@ switch(p){case"sde-ceo-965":s="uid_master_balaji"
 break
 case"sde-md-976":s="uid_md_saro"
 break
-case"sde-am-876":s="uid_am_sundar"
+case"sde-am-867":s="uid_am_sundar"
 break
-case"sde-bm-765":s="uid_admin_meena"
+case"sde-bm-756":s="uid_admin_meena"
 break
 case"sde-cm-654":s="uid_cm_ravi"
 break
